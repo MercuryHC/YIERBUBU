@@ -1,0 +1,89 @@
+name: Release macOS Companion
+
+on:
+  push:
+    branches: ['release/v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: npm ci
+      - run: python3 -m unittest discover -s tests -v
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - run: npx playwright install chromium
+      - run: npm run test:ui
+      - name: Build universal macOS DMG
+        run: npm run tauri:build -- --target universal-apple-darwin --bundles dmg -- --locked
+      - name: Prepare configuration kit and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          test "$GITHUB_REF_NAME" = "release/v$version"
+          mkdir -p release-assets codex-setup
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg release-assets/
+          lipo -archs src-tauri/target/universal-apple-darwin/release/bundle/macos/YIERBUBU.app/Contents/MacOS/yierbubu | tee release-assets/ARCHITECTURES.txt
+          grep -q arm64 release-assets/ARCHITECTURES.txt
+          grep -q x86_64 release-assets/ARCHITECTURES.txt
+          cp integrations/codex/*.py codex-setup/
+          cp docs/codex-companion.md codex-setup/
+          cp "releases/v$version.md" codex-setup/README.md
+          cp LICENSE codex-setup/
+          (cd codex-setup && zip -r "../release-assets/YIERBUBU-Codex-Setup-v$version.zip" .)
+          cp "releases/v$version.md" release-assets/Codex-Usage.md
+          (cd release-assets && shasum -a 256 *.dmg *.zip Codex-Usage.md ARCHITECTURES.txt > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-release
+          path: release-assets/*
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-release
+          path: release-assets
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          tag="v$version"
+          test "$GITHUB_REF_NAME" = "release/$tag"
+          if gh release view "$tag" --json isDraft > release-state.json 2>/dev/null; then
+            test "$(node -p 'require("./release-state.json").isDraft')" = true
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "YIERBUBU $tag · Codex 桌宠联动" --notes-file "releases/$tag.md" --draft
+          fi
+          gh release upload "$tag" release-assets/* --clobber
+          gh release edit "$tag" --draft=false --latest

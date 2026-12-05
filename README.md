@@ -7,7 +7,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-v0.1.0-f28ba6?style=flat-square" alt="Version v0.1.0" />
+    <img src="https://img.shields.io/badge/Version-v0.2.0-f28ba6?style=flat-square" alt="Version v0.2.0" />
     <img src="https://img.shields.io/badge/Tauri-v2%20%2B%20Rust-c98660?style=flat-square&logo=tauri&logoColor=fff" alt="Tauri v2 + Rust" />
     <img src="https://img.shields.io/badge/Frontend-TypeScript%20%2B%20Canvas%202D-583a2e?style=flat-square&logo=typescript&logoColor=fff" alt="TypeScript + Canvas 2D" />
     <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Web%20%E9%A2%84%E8%A7%88-818cf8?style=flat-square" alt="Platform Windows & Web" />
@@ -165,6 +165,10 @@
 ## 🤖 AI 联动使用说明（Codex · Phase A）
 
 桌宠可以跟随 **本机 Codex Hooks** 展示工作状态。此功能默认关闭，需要使用包含本功能的桌面构建；旧版发行包不一定包含。纯浏览器预览无法连接原生接收器。当前是状态联动，尚不支持在桌宠内聊天，也不会自动读取普通 ChatGPT 对话或云端任务。
+
+### 下载安装包
+
+[v0.2.0 Release](https://github.com/MercuryHC/YIERBUBU/releases/tag/v0.2.0) 提供 macOS 通用 DMG（Apple Silicon / Intel）、Codex 配置包和 SHA-256 校验值。安装后，解压配置包并运行 `python3 install_macos.py`，即可备份、合并本机 Hook 配置并创建私有连接文件；然后在 Codex 中审阅信任脚本，并开启桌宠联动。安装包未经过 Apple Developer ID 签名及公证，首次运行请按 Release 中的系统提示处理。
 
 ### 开启联动
 

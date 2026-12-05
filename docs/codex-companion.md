@@ -4,6 +4,10 @@
 默认关闭；设置 → AI 伴侣 → 联动 Codex。关闭后立即停止监听、清空会话并恢复键鼠跟随。
 仅支持 **Codex 的本地执行环境**；不假设普通 ChatGPT 聊天或云端任务会调用本机脚本。
 
+## 使用 Release 配置包
+
+从 [v0.2.0 Release](https://github.com/MercuryHC/YIERBUBU/releases/tag/v0.2.0) 下载 macOS 通用 DMG 与 Codex 配置 ZIP。退出旧桌宠、安装到“应用程序”，解压配置包后运行 `python3 install_macos.py`。脚本保留已有密钥和其他 Hooks，备份后合并配置；随后在 Codex 中审阅信任脚本，再重启桌宠并开启联动。详见包内 README。以下手动方式供源码开发与自定义部署使用。
+
 ## 快速运行（macOS）
 
 需要 Node.js 22+、Python 3.9+、Rust stable 和 Xcode Command Line Tools。
