@@ -162,3 +162,7 @@ cargo build --manifest-path src-tauri/Cargo.toml --locked
 畸形输入、状态隔离、过期、旧事件和端口释放。二者不能替代最终原生桌面与真实 Codex 手工验收。
 已有 Chrome 可通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定完整可执行文件路径。
 CI 在 macOS、Windows 上运行原生测试，并在 Linux 运行浏览器测试，不发布或合并。
+
+### macOS 双击启动
+
+应用也可从当前用户的 `~/Library/Application Support/YIERBUBU Codex/connection.json` 读取 `token` 和 `port`，因此安装到 `/Applications/YIERBUBU.app` 后无需命令启动器。该文件须归当前用户所有、权限为 `0600`，密钥不随应用打包。既有 Hooks 应读取同一份配置。显式设置 `YIERBUBU_AI_TOKEN` 时优先使用环境变量配置；无有效配置时联动不启动。此支持不会自动安装或信任 Hooks，也不会自动开启联动开关。

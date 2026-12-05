@@ -26,6 +26,44 @@ pub struct Bridge { runtime: Mutex<Option<Runtime>>, error: Mutex<Option<String>
 pub struct BridgeStatus { listening: bool, error: Option<String>, snapshot: Snapshot }
 fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
 
+#[derive(Deserialize)]
+struct SavedConnection { token: String, port: u16 }
+
+fn validate_connection(token: String, port: u16) -> Result<(String, u16), String> {
+    if token.len() < 32 || token.len() > 256 {
+        return Err("AI 联动密钥需为 32–256 字节".into());
+    }
+    if port < 1024 { return Err("AI 端口需为 1024–65535".into()); }
+    Ok((token, port))
+}
+
+fn connection_settings() -> Result<(String, u16), String> {
+    // Explicit environment configuration takes precedence over saved desktop settings.
+    if let Ok(token) = std::env::var("YIERBUBU_AI_TOKEN") {
+        let port = std::env::var("YIERBUBU_AI_PORT").unwrap_or_else(|_| "47831".into())
+            .parse::<u16>().map_err(|_| "AI 端口需为 1024–65535")?;
+        return validate_connection(token, port);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let home = std::env::var_os("HOME").ok_or("无法定位用户联动配置")?;
+        let path = std::path::PathBuf::from(home)
+            .join("Library/Application Support/YIERBUBU Codex/connection.json");
+        let file = std::fs::File::open(path).map_err(|_| "请先配置 Codex 联动密钥")?;
+        let metadata = file.metadata().map_err(|_| "无法读取联动配置")?;
+        if !metadata.is_file() || metadata.len() > 16384
+            || metadata.mode() & 0o077 != 0 || metadata.uid() != unsafe { libc::geteuid() } {
+            return Err("联动配置需归当前用户所有，且仅当前用户可读写（0600）".into());
+        }
+        let config: SavedConnection = serde_json::from_reader(file)
+            .map_err(|_| "联动配置格式无效")?;
+        return validate_connection(config.token, config.port);
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("请配置 YIERBUBU_AI_TOKEN 后重新启动桌宠".into())
+}
+
 impl Bridge {
     pub fn configure(&self, enabled: bool) -> Result<(), String> {
         let mut runtime = self.runtime.lock().unwrap();
@@ -38,12 +76,7 @@ impl Bridge {
         }
     }
     fn start() -> Result<Runtime, String> {
-        let token = std::env::var("YIERBUBU_AI_TOKEN").unwrap_or_default();
-        if token.len() < 32 || token.len() > 256 {
-            return Err("请配置 YIERBUBU_AI_TOKEN（32–256 字符）后重新启动桌宠".into());
-        }
-        let port = std::env::var("YIERBUBU_AI_PORT").unwrap_or_else(|_| "47831".into())
-            .parse::<u16>().ok().filter(|port| *port >= 1024).ok_or("AI 端口需为 1024–65535")?;
+        let (token, port) = connection_settings()?;
         Self::listen(token, port)
     }
     fn listen(token: String, port: u16) -> Result<Runtime, String> {
@@ -84,6 +117,16 @@ pub fn get_ai_status(bridge: tauri::State<'_, Bridge>) -> BridgeStatus { bridge.
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn saved_connection_validation() {
+        let saved: SavedConnection = serde_json::from_str(
+            &serde_json::json!({"token": "x".repeat(32), "port": 47831,
+                "diagnostics": false}).to_string()).unwrap();
+        assert!(validate_connection(saved.token, saved.port).is_ok());
+        assert!(validate_connection("short".into(), 47831).is_err());
+        assert!(validate_connection("x".repeat(257), 47831).is_err());
+        assert!(validate_connection("x".repeat(32), 80).is_err());
+    }
     #[test]
     fn authenticated_udp_validation_and_shutdown() {
         let runtime = Bridge::listen("x".repeat(32), 0).unwrap();
