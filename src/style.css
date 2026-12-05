@@ -305,8 +305,12 @@ h1 {
   border: .45cqw solid var(--thought-line);
   border-radius: 47% 52% 44% 49% / 48% 45% 52% 49%;
   background: var(--thought-fill);
-  color: #655044;
-  font: 500 4.1cqw/1.45 system-ui, sans-serif;
+  color: #48241c;
+  /* Match the entrance animation's chunky ink lettering and white outline. */
+  font: 900 4.1cqw/1.45 "ZCOOL KuaiLe", "YouYuan", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", sans-serif;
+  -webkit-text-stroke: .7cqw #fff;
+  paint-order: stroke fill;
+  text-shadow: .08cqw 0 currentColor, -.08cqw 0 currentColor;
   white-space: pre-line;
   text-align: center;
   pointer-events: none;
