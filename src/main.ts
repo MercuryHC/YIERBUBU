@@ -784,12 +784,16 @@ async function startBearScene(
     }, rapidKeyGapMs + sweatFadeMs);
   }
 
+  function prioritizePhysicalInput(): void {
+    lastPhysicalInputAt = performance.now();
+    projectionLayer.querySelectorAll('[data-source="ai"]').forEach(node => node.remove());
+    window.clearTimeout(physicalPriorityTimer);
+    physicalPriorityTimer = window.setTimeout(scheduleMotion, 950);
+  }
+
   function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {
     if (fromKeyboard) {
-      lastPhysicalInputAt = performance.now();
-      projectionLayer.querySelectorAll('[data-source="ai"]').forEach(node => node.remove());
-      window.clearTimeout(physicalPriorityTimer);
-      physicalPriorityTimer = window.setTimeout(scheduleMotion, 950);
+      prioritizePhysicalInput();
     }
     if (inputs.has(source)) return;
     if (fromKeyboard) recordKeyPress();
@@ -813,9 +817,7 @@ async function startBearScene(
     if (!motion) return;
     inputs.delete(source);
     if (source.startsWith('key:') || source.startsWith('background:')) {
-      lastPhysicalInputAt = performance.now();
-      window.clearTimeout(physicalPriorityTimer);
-      physicalPriorityTimer = window.setTimeout(scheduleMotion, 950);
+      prioritizePhysicalInput();
     }
     if (--motion.holds === 0) updateInput(motion);
   }
@@ -851,7 +853,8 @@ async function startBearScene(
   }
 
   function moveMouse(deltaX: number, deltaY: number): void {
-    if (headRubGesture || (aiEnabled && aiState !== 'idle')) return;
+    if (headRubGesture) return;
+    prioritizePhysicalInput();
     if (!keyForMousePaw(true)) {
       // 换算桌面上的相对位移，在键盘左侧给鼠标留一小块活动范围。
       const dx = deltaX * scene.width / Math.max(1, canvas.clientWidth) * 0.18;
