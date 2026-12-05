@@ -1,6 +1,6 @@
 # Phase A：Codex 桌宠联动原型
 
-本分支通过本机事件控制现有爪子、键帽和冒汗动画，不发送真实键盘输入，不调用模型 API。
+本功能通过本机事件控制爪子、键帽、喝茶和摸鱼动画，不发送真实键盘输入，不调用模型 API。
 默认关闭；设置 → AI 伴侣 → 联动 Codex。关闭后立即停止监听、清空会话并恢复键鼠跟随。
 仅支持 **Codex 的本地执行环境**；不假设普通 ChatGPT 聊天或云端任务会调用本机脚本。
 
@@ -19,7 +19,7 @@ npm run tauri:dev
 保留以上终端的环境，在另一个终端设置相同 token 后启动 `codex`。
 不要把 token 放进仓库、hook 命令参数或 PR；不要把随机生成命令分别运行两次（会得到不同值）。
 `YIERBUBU_AI_PORT` 可省略，默认 47831，范围 1024–65535。token 长度须为 32–256 字符。
-从 Finder/Dock 或开机自启动启动的应用通常不继承终端变量；原型测试请从配置好环境的终端启动。
+从 Finder/Dock 或开机自启动启动的应用通常不继承终端变量；可从配置好环境的终端测试，或使用下文的 macOS 私有配置文件。
 仅开启 AI 联动无需授予 macOS 全局输入监控权限；原有键鼠同步仍按自己的权限设置运行。
 
 生成配置片段：
@@ -55,9 +55,9 @@ python3 integrations/codex/pet_hook.py --demo thinking --turn demo-3
 python3 integrations/codex/pet_hook.py --demo error --turn demo-3
 ```
 
-- thinking/working：双手离开键盘仍持续敲键盘；working 更快，持续工作后冒汗。
-- waiting：停止敲键盘并提示等待授权。联动脚本不批准、不拒绝任何工具操作。
-- stopped/success/error：停止工作并显示短暂提示，4 秒后恢复原待机逻辑。
+- thinking/working：不操作键盘也会模拟打字；thinking 随机字母投影（需开启投影），working 更快。不会产生真实按键或自动持续冒汗。
+- waiting：喝茶并提示等待授权。联动脚本不批准、不拒绝任何工具操作。
+- stopped/success：进入原有摸鱼动画并隐藏额外状态文字；后端终态 4 秒后退回 idle，摸鱼仍可持续到唤醒。error：摇头与异常提示，4 秒后退回 idle。
 - 关闭联动：提示消失，原按键投影、键鼠跟随、揉头、角色切换仍可用。
 - 开启系统“减少动态效果”：显示静态工作姿势与文字，不持续循环动画。
 - 暂停/隐藏桌宠：停止 AI 动画刷新；恢复后读取最新快照。
@@ -74,8 +74,8 @@ python3 integrations/codex/pet_hook.py --demo error --turn demo-3
 | --- | --- | --- |
 | UserPromptSubmit、PreModelRequest、PostToolUse | thinking | 敲键盘 |
 | PreToolUse | working | 更快敲键盘 |
-| PermissionRequest | waiting | 停下并提示授权 |
-| Stop | stopped | “Codex 已停止响应”，不是成功断言 |
+| PermissionRequest | waiting | 喝茶并提示授权 |
+| Stop | stopped | 原有“摸鱼中”动画，不是成功断言 |
 | Interrupt | idle | 立即恢复待机 |
 | PostModelRequest，status=failed | error | “AI 执行遇到异常”；重试可恢复 |
 
