@@ -1071,7 +1071,10 @@ async function startBearScene(
       scheduleMotion();
     }
     aiBadge.hidden = !aiEnabled || next === 'idle';
-    aiBadge.textContent = aiLabels[next];
+    const label = aiLabels[next];
+    const bubbleText = label.startsWith('Codex ') ? label.replace('Codex ', 'Codex\n')
+      : label ? `Codex\n${label}` : '';
+    if (aiBadge.textContent !== bubbleText) aiBadge.textContent = bubbleText;
     aiBadge.dataset.state = next;
   }
 

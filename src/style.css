@@ -290,23 +290,57 @@ h1 {
   100% { opacity: 0; }
 }
 
-/* Kept inside the transparent pet window, separate from hidden keyboard status. */
+/* A thought bubble stays in the upper-left free space, away from the face.
+   Container units keep the bubble proportional at every desktop pet scale. */
 .ai-status {
+  --thought-fill: #fffdf6;
+  --thought-line: #b9a48f;
   position: absolute;
-  top: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 20px);
-  padding: 5px 10px;
-  border: 1px solid #b9c9bd;
-  border-radius: 12px;
-  background: #f4fff7ed;
-  color: #264531;
-  font: 12px/1.4 system-ui, sans-serif;
+  top: 2cqw;
+  left: 1.5cqw;
+  box-sizing: border-box;
+  width: 29cqw;
+  min-height: 15cqw;
+  padding: 3cqw 2.4cqw;
+  border: .45cqw solid var(--thought-line);
+  border-radius: 47% 52% 44% 49% / 48% 45% 52% 49%;
+  background: var(--thought-fill);
+  color: #655044;
+  font: 500 3.1cqw/1.45 system-ui, sans-serif;
+  white-space: pre-line;
   text-align: center;
   pointer-events: none;
   z-index: 5;
 }
+.ai-status::before,
+.ai-status::after {
+  content: '';
+  position: absolute;
+  border: .4cqw solid var(--thought-line);
+  border-radius: 50%;
+  background: var(--thought-fill);
+}
+.ai-status::before {
+  width: 3.3cqw;
+  height: 2.7cqw;
+  right: -.8cqw;
+  bottom: -2cqw;
+  transform: rotate(30deg);
+}
+.ai-status::after {
+  width: 1.7cqw;
+  height: 1.5cqw;
+  right: -3.5cqw;
+  bottom: -4.4cqw;
+}
 .ai-status[hidden] { display: none; }
-.ai-status[data-state="waiting"] { background: #fff6d9ed; color: #694b13; }
-.ai-status[data-state="error"] { background: #fff0efed; color: #8b3430; }
+.ai-status[data-state="waiting"] {
+  --thought-fill: #fff6de;
+  --thought-line: #c3a269;
+  color: #795a28;
+}
+.ai-status[data-state="error"] {
+  --thought-fill: #fff0eb;
+  --thought-line: #c79788;
+  color: #8b4434;
+}

@@ -45,7 +45,7 @@ test('AI animates with no keyboard input, waits, then restores real keyboard con
   await state(page, 'stopped');
   await expect(page.locator('.ai-status')).toHaveText('Codex 已停止响应');
   await state(page, 'error');
-  await expect(page.locator('.ai-status')).toHaveText('AI 执行遇到异常');
+  await expect(page.locator('.ai-status')).toHaveText('Codex AI 执行遇到异常');
   await state(page, 'working');
   await page.evaluate(() => {
     const w = window as any;
