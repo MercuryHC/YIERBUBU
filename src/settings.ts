@@ -128,6 +128,8 @@ function preferenceFor(input: EventTarget | null): PreferenceChange | undefined 
       return { kind: 'alwaysOnTop', value: input.checked };
     case 'keyProjection':
       return { kind: 'keyProjection', value: input.checked };
+    case 'aiCompanion':
+      return { kind: 'aiCompanion', value: input.checked };
     case 'autostart':
       return { kind: 'autostart', value: input.checked };
   }
@@ -138,7 +140,8 @@ async function savePreference(change: PreferenceChange): Promise<void> {
     await tauri?.core.invoke('set_pet_preference', { change });
     status.hidden = true;
   } catch (error) {
-    showError('保存设置失败。', error);
+    await loadSettings();
+    showError(typeof error === 'string' ? error : '保存设置失败。', error);
   }
 }
 

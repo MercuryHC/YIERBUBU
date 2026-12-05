@@ -3,10 +3,12 @@ import { createKeycapProjection, type KeyPlacement } from './keyboard';
 
 const maxProjections = 6;
 
-export function showKeyProjection(layer: HTMLElement, key: KeyPlacement, character: Character, devicesFacePet: boolean): void {
+export function showKeyProjection(layer: HTMLElement, key: KeyPlacement, character: Character, devicesFacePet: boolean, source: 'physical' | 'ai' = 'physical'): void {
   const { canvas, center, width, light } = createKeycapProjection(key, character, devicesFacePet);
   const origin = document.createElement('span');
   origin.className = 'key-projection-origin';
+  origin.dataset.source = source;
+  origin.dataset.code = key.code;
   origin.style.left = `${center.x / scene.width * 100}%`;
   origin.style.top = `${center.y / scene.height * 100}%`;
   origin.style.setProperty('--key-width', String(key.width));

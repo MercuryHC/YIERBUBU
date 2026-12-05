@@ -7,9 +7,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "test:ui": "playwright test",
+    "test:hooks": "python3 -m unittest discover -s tests -v"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@tauri-apps/cli": "2.12.6",
     "typescript": "5.9.3",
     "vite": "6.4.6"

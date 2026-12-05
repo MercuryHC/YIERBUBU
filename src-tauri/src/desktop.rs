@@ -40,6 +40,7 @@ struct Preferences {
     always_on_top: bool,
     key_projection: bool,
     devices_face_pet: bool,
+    ai_companion: bool,
 }
 
 impl Default for Preferences {
@@ -51,6 +52,7 @@ impl Default for Preferences {
             always_on_top: true,
             key_projection: false,
             devices_face_pet: false,
+            ai_companion: false,
         }
     }
 }
@@ -65,6 +67,7 @@ pub enum PreferenceChange {
     KeyProjection(bool),
     DevicesFacePet(bool),
     Autostart(bool),
+    AiCompanion(bool),
 }
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
@@ -230,6 +233,21 @@ pub fn set_pet_preference(
     change: PreferenceChange,
 ) -> Result<(), String> {
     let window = app.get_webview_window("main").ok_or("找不到桌宠窗口")?;
+    if let PreferenceChange::AiCompanion(enabled) = change {
+        let bridge = app.state::<crate::ai::Bridge>();
+        let mut file = desktop.file.lock().unwrap();
+        let previous = file.saved.preferences.ai_companion;
+        bridge.configure(enabled)?;
+        file.saved.preferences.ai_companion = enabled;
+        if let Err(error) = file.save() {
+            file.saved.preferences.ai_companion = previous;
+            let _ = bridge.configure(previous);
+            return Err(error.to_string());
+        }
+        let preferences = file.saved.preferences;
+        drop(file);
+        return window.emit("pet-preferences", preferences).map_err(|error| error.to_string());
+    }
     match change {
         PreferenceChange::Scale(scale) => {
             if !SCALE_RANGE.contains(&scale) {
@@ -258,6 +276,7 @@ pub fn set_pet_preference(
     }
     let mut file = desktop.file.lock().unwrap();
     match change {
+        PreferenceChange::AiCompanion(_) => unreachable!(),
         PreferenceChange::Character(value) => file.saved.preferences.character = value,
         PreferenceChange::Scale(value) => file.saved.preferences.scale = value,
         PreferenceChange::Opacity(value) => {
@@ -363,6 +382,9 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let file = SettingsFile::load(app.path().app_config_dir()?.join("desktop.json"));
     let initial = file.saved.preferences;
     let position = file.saved.position;
+    let bridge = crate::ai::Bridge::default();
+    if let Err(error) = bridge.configure(initial.ai_companion) { eprintln!("{error}"); }
+    app.manage(bridge);
     #[cfg(target_os = "macos")]
     let macos_input_paused = file.saved.macos_input_paused;
     app.manage(Desktop {

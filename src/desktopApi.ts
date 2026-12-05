@@ -12,6 +12,7 @@ export interface PetPreferences {
   alwaysOnTop: boolean;
   keyProjection: boolean;
   devicesFacePet: boolean;
+  aiCompanion: boolean;
 }
 
 export type PreferenceChange =

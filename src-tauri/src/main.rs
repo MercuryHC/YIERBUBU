@@ -3,6 +3,7 @@
 use tauri::Manager;
 
 mod desktop;
+mod ai;
 #[cfg(target_os = "macos")]
 mod dock_menu;
 #[cfg(any(windows, target_os = "macos"))]
@@ -24,6 +25,7 @@ fn main() {
         .setup(desktop::setup)
         .invoke_handler(tauri::generate_handler![
             desktop::get_pet_settings,
+            ai::get_ai_status,
             desktop::set_pet_preference,
             desktop::open_pet_settings,
             desktop::open_pet_menu,
@@ -89,6 +91,7 @@ fn main() {
                 }
                 #[cfg(target_os = "macos")]
                 pet_input::macos::stop();
+                let _ = app.state::<ai::Bridge>().configure(false);
                 desktop::flush_settings(app);
             }
         });
