@@ -290,16 +290,15 @@ h1 {
   100% { opacity: 0; }
 }
 
-/* A thought bubble stays in the upper-left free space, away from the face.
-   Container units keep the bubble proportional at every desktop pet scale. */
+/* Outlined status lettering scales with the desktop pet. */
 .ai-status {
   position: absolute;
-  top: 4cqw;
+  top: 2cqw;
   left: 2cqw;
-  width: 35cqw;
+  width: 43cqw;
   color: #48241c;
   /* Same font stack, heavy ink and white outline as the entrance lettering. */
-  font: 900 4.4cqw/1.5 "ZCOOL KuaiLe", "YouYuan", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", sans-serif;
+  font: 900 5.6cqw/1.45 "ZCOOL KuaiLe", "YouYuan", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", sans-serif;
   -webkit-text-stroke: 1cqw #fff;
   paint-order: stroke fill;
   white-space: pre-line;
