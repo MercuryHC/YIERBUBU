@@ -41,7 +41,7 @@ test('AI animates with no keyboard input, waits, then restores real keyboard con
   await page.waitForTimeout(400);
   const waiting = await canvas(page);
   await page.waitForTimeout(200);
-  expect(await canvas(page)).toBe(waiting);
+  expect(await canvas(page)).not.toBe(waiting);
   await state(page, 'stopped');
   await expect(page.locator('.ai-status')).toHaveText('Codex 已停止响应');
   await state(page, 'error');
@@ -85,4 +85,66 @@ test('AI wakes an idle pet and follows the alternate character and keyboard dire
   const first = await canvas(page);
   await page.clock.runFor(130);
   expect(await canvas(page)).not.toBe(first);
+});
+
+ test('AI gestures are distinct and real key projections survive AI control', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const poses = new Set<string>();
+  for (const value of ['thinking', 'working', 'waiting', 'stopped', 'success', 'error']) {
+    await state(page, value);
+    await page.waitForTimeout(350);
+    poses.add(await canvas(page));
+    await page.screenshot({ path: `test-results/ai-${value}.png` });
+  }
+  expect(poses.size).toBe(5);
+  await state(page, 'stopped');
+  await expect(page.locator('.ai-status')).toBeHidden();
+  await page.evaluate(() => {
+    const w = window as any;
+    w.testPreferences.keyProjection = true;
+    w.testListeners['pet-preferences']({ payload: w.testPreferences });
+  });
+  for (const value of ['thinking', 'working', 'waiting']) {
+    await state(page, value);
+    await page.keyboard.down('f');
+    await expect(page.locator('.key-projection-origin[data-source=physical]')).not.toHaveCount(0);
+    await page.keyboard.up('f');
+    await page.evaluate(() => document.querySelector('#key-projections')!.replaceChildren());
+  }
+});
+
+test('thinking shows simulated random keycaps without generating keyboard events', async ({ page }) => {
+  await page.evaluate(() => {
+    const w = window as any;
+    w.keyEvents = 0;
+    window.addEventListener('keydown', () => w.keyEvents++);
+    w.testPreferences.keyProjection = true;
+    w.testListeners['pet-preferences']({ payload: w.testPreferences });
+  });
+  await state(page, 'thinking');
+  await page.waitForTimeout(1400);
+  await expect(page.locator('.key-projection-origin[data-source=ai] .projected-keycap').first()).toBeVisible();
+  expect(await page.evaluate(() => (window as any).keyEvents)).toBe(0);
+  await state(page, 'waiting');
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.key-projection-origin[data-source=ai]')).toHaveCount(0);
+});
+
+test('physical typing preempts simulated keys and resumes only after release', async ({ page }) => {
+  await page.evaluate(() => {
+    const w = window as any;
+    w.testPreferences.keyProjection = true;
+    w.testListeners['pet-preferences']({ payload: w.testPreferences });
+  });
+  await state(page, 'thinking');
+  await expect(page.locator('[data-source=ai] .projected-keycap').first()).toBeVisible();
+  await page.keyboard.down('a');
+  await expect(page.locator('[data-source=ai]')).toHaveCount(0);
+  await expect(page.locator('[data-source=physical][data-code=KeyA]')).toHaveCount(1);
+  await page.waitForTimeout(1100);
+  await expect(page.locator('[data-source=ai]')).toHaveCount(0);
+  await page.keyboard.up('a');
+  await page.waitForTimeout(400);
+  await expect(page.locator('[data-source=ai]')).toHaveCount(0);
+  await expect(page.locator('[data-source=ai] .projected-keycap').first()).toBeVisible({ timeout: 3000 });
 });

@@ -293,58 +293,19 @@ h1 {
 /* A thought bubble stays in the upper-left free space, away from the face.
    Container units keep the bubble proportional at every desktop pet scale. */
 .ai-status {
-  --thought-fill: #fffdf6;
-  --thought-line: #b9a48f;
   position: absolute;
-  top: .5cqw;
-  left: .5cqw;
-  box-sizing: border-box;
-  width: 36cqw;
-  min-height: 20cqw;
-  padding: 3.6cqw 2.8cqw;
-  border: .45cqw solid var(--thought-line);
-  border-radius: 47% 52% 44% 49% / 48% 45% 52% 49%;
-  background: var(--thought-fill);
+  top: 4cqw;
+  left: 2cqw;
+  width: 35cqw;
   color: #48241c;
-  /* Match the entrance animation's chunky ink lettering and white outline. */
-  font: 900 4.1cqw/1.45 "ZCOOL KuaiLe", "YouYuan", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", sans-serif;
-  -webkit-text-stroke: .7cqw #fff;
+  /* Same font stack, heavy ink and white outline as the entrance lettering. */
+  font: 900 4.4cqw/1.5 "ZCOOL KuaiLe", "YouYuan", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", sans-serif;
+  -webkit-text-stroke: 1cqw #fff;
   paint-order: stroke fill;
-  text-shadow: .08cqw 0 currentColor, -.08cqw 0 currentColor;
   white-space: pre-line;
   text-align: center;
+  transform: rotate(-6deg);
   pointer-events: none;
   z-index: 5;
 }
-.ai-status::before,
-.ai-status::after {
-  content: '';
-  position: absolute;
-  border: .4cqw solid var(--thought-line);
-  border-radius: 50%;
-  background: var(--thought-fill);
-}
-.ai-status::before {
-  width: 3.3cqw;
-  height: 2.7cqw;
-  right: -.8cqw;
-  bottom: -2cqw;
-  transform: rotate(30deg);
-}
-.ai-status::after {
-  width: 1.7cqw;
-  height: 1.5cqw;
-  right: -3.5cqw;
-  bottom: -4.4cqw;
-}
 .ai-status[hidden] { display: none; }
-.ai-status[data-state="waiting"] {
-  --thought-fill: #fff6de;
-  --thought-line: #c3a269;
-  color: #795a28;
-}
-.ai-status[data-state="error"] {
-  --thought-fill: #fff0eb;
-  --thought-line: #c79788;
-  color: #8b4434;
-}

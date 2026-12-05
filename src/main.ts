@@ -1,4 +1,5 @@
 import './style.css';
+import { aiGesture } from './ai/animation';
 import { aiLabels, isAiTyping, type AiState, type AiStatus } from './ai/presentation';
 import { keyAtPoint, keyForCode, keyPoint, keyPosition, type KeyPlacement } from './keyboard';
 import { mouseGripPoint, mouseHome, type MousePosition } from './mouse';
@@ -191,6 +192,10 @@ async function startBearScene(
   let aiEnabled = false;
   let aiState: AiState = 'idle';
   let aiSince = performance.now();
+  let aiTypingStep = -1;
+  let lastPhysicalInputAt = -Infinity;
+  let physicalPriorityTimer: number | undefined;
+  let aiKeys = ['KeyD', 'KeyK'];
   const aiBadge = document.createElement('div');
   aiBadge.className = 'ai-status';
   aiBadge.setAttribute('role', 'status');
@@ -440,10 +445,9 @@ async function startBearScene(
       }
       endEntrance(now);
     }
-    const aiTyping = aiEnabled && inputEnabled && isAiTyping(aiState);
-    const aiSweat = aiTyping && now - aiSince > sweatDelayMs
-      ? { elapsedMs: reducedMotion.matches ? 750 : now - aiSince, opacity: 1 } : null;
-    const sweatMotion = aiSweat ?? (sweat && {
+    const physicalPriority = inputs.size > 0 || now - lastPhysicalInputAt < 900;
+    const aiTyping = aiEnabled && inputEnabled && !physicalPriority && isAiTyping(aiState);
+    const sweatMotion = aiEnabled && aiState !== 'idle' ? null : (sweat && {
       elapsedMs: reducedMotion.matches ? 750 : now - sweat.startedAt,
       opacity: reducedMotion.matches ? 1
         : 1 - Math.min(1, Math.max(0, (now - sweat.lastPressAt - rapidKeyGapMs) / sweatFadeMs)),
@@ -461,18 +465,34 @@ async function startBearScene(
     // AI poses go straight to the renderer; no synthetic keyboard or OS input.
     let leftPose = left.pose;
     let rightPose = right.pose;
-    if (aiEnabled && aiState !== 'idle') {
-      leftPose = rightPose = null;
+    if (aiEnabled && aiState !== 'idle' && !physicalPriority) {
+      const gesture = aiGesture(aiState, now - aiSince, reducedMotion.matches || !inputEnabled);
+      leftPose = gesture.left; rightPose = gesture.right;
+      deskIdle = gesture.head;
       if (aiTyping) {
-        const phase = reducedMotion.matches ? 0 : (now - aiSince) / (aiState === 'working' ? 90 : 150);
+        const thinking = aiState === 'thinking';
+        const elapsed = now - aiSince;
+        const step = Math.floor(elapsed / 320);
+        if (thinking && !reducedMotion.matches && step !== aiTypingStep) {
+          aiTypingStep = step;
+          const choose = (letters: string) => `Key${letters[Math.floor(Math.random() * letters.length)]}`;
+          aiKeys = [choose('QWERTASDFGZXCVB'), choose('YUIOPHJKLNM')];
+          // Canvas/DOM decoration only: never dispatch keyboard events or OS input.
+          if (projectionEnabled) {
+            showKeyProjection(projectionLayer, keyForCode(aiKeys[step % 2])!, character,
+              workstation.devicesFacePet, 'ai');
+          }
+        }
+        const phase = reducedMotion.matches ? 0 : elapsed / (thinking ? 160 : 90);
         const pose = (code: string, offset: number): PawMotion => {
           const key = keyForCode(code)!;
           const depth = reducedMotion.matches ? 0.3 : (Math.sin(phase + offset) + 1) / 2;
           depths.set(key, depth);
           return { aim: keyPoint(key, depth, workstation.devicesFacePet), swing: 1, pressDepth: depth };
         };
-        const a = pose('KeyF', 0), b = pose('KeyJ', Math.PI);
-        if (keyPosition(keyForCode('KeyF')!, workstation.devicesFacePet).hand === 'left') {
+        const codes = thinking ? aiKeys : ['KeyF', 'KeyJ'];
+        const a = pose(codes[0], 0), b = pose(codes[1], Math.PI);
+        if (keyPosition(keyForCode(codes[0])!, workstation.devicesFacePet).hand === 'left') {
           leftPose = a; rightPose = b;
         } else { leftPose = b; rightPose = a; }
       }
@@ -711,7 +731,7 @@ async function startBearScene(
     const handsMoving = updateScene(seconds);
     const idleEntering = !document.hidden && activeIdle !== null
       && time - activeIdle.startedAt < idleEnterDuration(activeIdle.kind);
-    if ((aiEnabled && inputEnabled && isAiTyping(aiState) && !document.hidden) || keysMoving || handsMoving || sweat || idleExit || idleEntering || pendingSleep || characterSwitch || entranceStartedAt !== null || (exitStartedAt !== null && performance.now() - exitStartedAt < exitMs)) {
+    if ((aiEnabled && inputEnabled && aiState !== 'idle' && !reducedMotion.matches && !document.hidden) || keysMoving || handsMoving || sweat || idleExit || idleEntering || pendingSleep || characterSwitch || entranceStartedAt !== null || (exitStartedAt !== null && performance.now() - exitStartedAt < exitMs)) {
       frameId = requestAnimationFrame(animate);
     }
     else {
@@ -765,7 +785,13 @@ async function startBearScene(
   }
 
   function hold(source: string, key: KeyPlacement, fromKeyboard = false): void {
-    if ((aiEnabled && aiState !== 'idle') || inputs.has(source)) return;
+    if (fromKeyboard) {
+      lastPhysicalInputAt = performance.now();
+      projectionLayer.querySelectorAll('[data-source="ai"]').forEach(node => node.remove());
+      window.clearTimeout(physicalPriorityTimer);
+      physicalPriorityTimer = window.setTimeout(scheduleMotion, 950);
+    }
+    if (inputs.has(source)) return;
     if (fromKeyboard) recordKeyPress();
     const motion = motions.get(key) ?? { key, holds: 0, progress: 0, completingTap: false };
     inputs.set(source, motion);
@@ -786,6 +812,11 @@ async function startBearScene(
     const motion = inputs.get(source);
     if (!motion) return;
     inputs.delete(source);
+    if (source.startsWith('key:') || source.startsWith('background:')) {
+      lastPhysicalInputAt = performance.now();
+      window.clearTimeout(physicalPriorityTimer);
+      physicalPriorityTimer = window.setTimeout(scheduleMotion, 950);
+    }
     if (--motion.holds === 0) updateInput(motion);
   }
 
@@ -1004,7 +1035,7 @@ async function startBearScene(
       projectionLayer.replaceChildren();
       if (inputEnabled) {
         wakeFromIdle();
-        if (aiEnabled && isAiTyping(aiState)) scheduleMotion();
+        if (aiEnabled && aiState !== 'idle') scheduleMotion();
       }
       updateIdleScene();
     });
@@ -1062,19 +1093,28 @@ async function startBearScene(
     if (next !== aiState) {
       aiState = next;
       aiSince = performance.now();
-      resetInput();
+      aiTypingStep = -1;
+      aiKeys = ['KeyD', 'KeyK'];
+      if (inputs.size === 0) resetInput();
       if (next !== 'idle') {
         endEntrance();
         wakeFromIdle();
+        if ((next === 'stopped' || next === 'success')
+          && inputs.size === 0 && aiSince - lastPhysicalInputAt >= 900) {
+          // A stopped turn is time to rest, not proof of task success.
+          idleExit = null;
+          lastActivityAt = aiSince;
+          startIdle('fishing', aiSince);
+        }
       }
       updateIdleScene();
       scheduleMotion();
     }
-    aiBadge.hidden = !aiEnabled || next === 'idle';
+    aiBadge.hidden = !aiEnabled || next === 'idle' || next === 'stopped' || next === 'success';
     const label = aiLabels[next];
-    const bubbleText = label.startsWith('Codex ') ? label.replace('Codex ', 'Codex\n')
+    const statusText = label.startsWith('Codex ') ? label.replace('Codex ', 'Codex\n')
       : label ? `Codex\n${label}` : '';
-    if (aiBadge.textContent !== bubbleText) aiBadge.textContent = bubbleText;
+    if (aiBadge.textContent !== statusText) aiBadge.textContent = statusText;
     aiBadge.dataset.state = next;
   }
 
@@ -1107,7 +1147,7 @@ async function startBearScene(
       projectionLayer.replaceChildren();
     }
     updateIdleScene();
-    if (!document.hidden && aiEnabled && isAiTyping(aiState)) scheduleMotion();
+    if (!document.hidden && aiEnabled && aiState !== 'idle') scheduleMotion();
   });
   reducedMotion.addEventListener('change', () => {
     projectionLayer.replaceChildren();
