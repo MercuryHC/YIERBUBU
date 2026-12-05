@@ -48,7 +48,7 @@ const TERMINAL_TTL: u64 = 4000;
 const HISTORY_TTL: u64 = 30 * 60 * 1000;
 
 impl StateManager {
-    pub fn accept(&mut self, event: AiEvent, now: u64) -> bool {
+    pub fn accept(&mut self, mut event: AiEvent, now: u64) -> bool {
         if event.version != 1 || event.source != "codex" || event.session_id.is_empty()
             || event.session_id.len() > 128 || event.turn_id.is_empty() || event.turn_id.len() > 128
             || event.timestamp.abs_diff(now) > 30_000 { return false; }
@@ -57,6 +57,9 @@ impl StateManager {
             if event.timestamp < previous.event.timestamp { return false; }
             // Replays must not renew the activity lease or terminal notification.
             if event.timestamp == previous.event.timestamp && event.state == previous.event.state { return false; }
+            // Stop following a failed model attempt must not erase the error.
+            if event.turn_id == previous.event.turn_id && previous.event.state == AiState::Error
+                && event.state == AiState::Stopped { event.state = AiState::Error; }
             // A different turn may only take over at its start (thinking).
             if event.turn_id != previous.event.turn_id && event.state != AiState::Thinking { return false; }
             if event.turn_id == previous.event.turn_id && !previous.event.state.active()
@@ -106,6 +109,15 @@ mod tests {
         assert!(!manager.accept(event("a", "2", AiState::Working, 105), 105));
         assert_eq!(manager.snapshot(4104).state, AiState::Idle);
         assert!(!manager.accept(event("z", "1", AiState::Working, 1), 40_000));
+    }
+    #[test]
+    fn model_error_survives_stop_and_can_retry() {
+        let mut manager = StateManager::default();
+        assert!(manager.accept(event("a", "1", AiState::Error, 100), 100));
+        assert!(manager.accept(event("a", "1", AiState::Stopped, 101), 101));
+        assert_eq!(manager.snapshot(102).state, AiState::Error);
+        assert!(manager.accept(event("a", "1", AiState::Thinking, 103), 103));
+        assert_eq!(manager.snapshot(104).state, AiState::Thinking);
     }
     #[test]
     fn validates_and_bounds_sessions() {

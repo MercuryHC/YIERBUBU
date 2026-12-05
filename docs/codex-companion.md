@@ -155,6 +155,7 @@ npx playwright install chromium
 npm run test:ui
 cargo test --manifest-path src-tauri/Cargo.toml --locked
 cargo check --manifest-path src-tauri/Cargo.toml --locked
+cargo build --manifest-path src-tauri/Cargo.toml --locked
 ```
 
 浏览器测试使用 Tauri 接口替身，覆盖动画和模式切换；Rust 测试覆盖真实 UDP 认证、大小限制、
