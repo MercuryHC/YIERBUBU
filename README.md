@@ -204,3 +204,8 @@ src-tauri/target/release/bundle/nsis/YIERBUBU_<版本>_x64-setup.exe
 ## 📄 开源协议
 
 本项目基于 [MIT License](./LICENSE) 开源。
+
+## Codex AI 伴侣（Phase A 实验功能）
+
+支持通过本地 Codex Hooks 驱动工作动画、授权等待与状态提示，默认关闭。
+配置、事件覆盖范围、测试和未来内置聊天的架构见 [Codex 联动指南](docs/codex-companion.md)。

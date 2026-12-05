@@ -289,3 +289,24 @@ h1 {
   0%, 72% { opacity: .68; }
   100% { opacity: 0; }
 }
+
+/* Kept inside the transparent pet window, separate from hidden keyboard status. */
+.ai-status {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 20px);
+  padding: 5px 10px;
+  border: 1px solid #b9c9bd;
+  border-radius: 12px;
+  background: #f4fff7ed;
+  color: #264531;
+  font: 12px/1.4 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+  z-index: 5;
+}
+.ai-status[hidden] { display: none; }
+.ai-status[data-state="waiting"] { background: #fff6d9ed; color: #694b13; }
+.ai-status[data-state="error"] { background: #fff0efed; color: #8b3430; }
