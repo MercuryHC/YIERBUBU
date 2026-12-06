@@ -168,14 +168,25 @@
 
 ### 动态效果预览
 
+一二和布布都支持相同的 AI 状态联动，可在 **设置 → 外观 → 角色** 中切换。
+
 <table>
+  <tr><th width="50%">一二</th><th width="50%">布布</th></tr>
   <tr>
-    <td align="center" width="50%"><strong>思考 · 随机字符打字</strong><br><img src="docs/images/codex-thinking.gif" width="360" alt="Codex 思考时桌宠敲键盘，随机字母浮起"><br><sub>模拟字符只用于动画，不向任何应用输入文字。</sub></td>
-    <td align="center" width="50%"><strong>等待授权 · 喝茶</strong><br><img src="docs/images/codex-waiting.gif" width="360" alt="Codex 等待授权时桌宠喝茶，显示等待授权文字"><br><sub>操作仍由你在 Codex 中确认。</sub></td>
+    <td align="center"><strong>思考 · 随机字符打字</strong><br><img src="docs/images/codex-thinking.gif" width="360" alt="一二：思考 · 随机字符打字"><br><sub>模拟字符只用于动画，不向任何应用输入文字。</sub></td>
+    <td align="center"><strong>思考 · 随机字符打字</strong><br><img src="docs/images/codex-bubu-thinking.gif" width="360" alt="布布：思考 · 随机字符打字"><br><sub>模拟字符只用于动画，不向任何应用输入文字。</sub></td>
   </tr>
   <tr>
-    <td align="center"><strong>响应结束 · 摸鱼中</strong><br><img src="docs/images/codex-fishing.gif" width="360" alt="Codex 响应结束后桌宠播放原有摸鱼中动画"><br><sub>沿用原动画和文字；响应结束不代表任务成功。</sub></td>
-    <td align="center"><strong>真实输入优先 · H 键接管</strong><br><img src="docs/images/codex-input-priority.gif" width="360" alt="随机打字被 H 键接管，松开后恢复 AI 模拟打字"><br><sub>随机打字 → 按住 H → 松开约 0.9 秒 → 恢复。</sub></td>
+    <td align="center"><strong>等待授权 · 喝茶</strong><br><img src="docs/images/codex-waiting.gif" width="360" alt="一二：等待授权 · 喝茶"><br><sub>操作仍由你在 Codex 中确认。</sub></td>
+    <td align="center"><strong>等待授权 · 喝茶</strong><br><img src="docs/images/codex-bubu-waiting.gif" width="360" alt="布布：等待授权 · 喝茶"><br><sub>操作仍由你在 Codex 中确认。</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>响应结束 · 摸鱼中</strong><br><img src="docs/images/codex-fishing.gif" width="360" alt="一二：响应结束 · 摸鱼中"><br><sub>沿用原动画和文字；响应结束不代表任务成功。</sub></td>
+    <td align="center"><strong>响应结束 · 摸鱼中</strong><br><img src="docs/images/codex-bubu-fishing.gif" width="360" alt="布布：响应结束 · 摸鱼中"><br><sub>沿用原动画和文字；响应结束不代表任务成功。</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>真实输入优先 · H 键接管</strong><br><img src="docs/images/codex-input-priority.gif" width="360" alt="一二：真实输入优先 · H 键接管"><br><sub>随机打字 → 按住 H → 松开约 0.9 秒 → 恢复。</sub></td>
+    <td align="center"><strong>真实输入优先 · H 键接管</strong><br><img src="docs/images/codex-bubu-input-priority.gif" width="360" alt="布布：真实输入优先 · H 键接管"><br><sub>随机打字 → 按住 H → 松开约 0.9 秒 → 恢复。</sub></td>
   </tr>
 </table>
 
