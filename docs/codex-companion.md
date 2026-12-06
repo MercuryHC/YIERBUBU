@@ -4,6 +4,26 @@
 默认关闭；设置 → AI 伴侣 → 联动 Codex。关闭后立即停止监听、清空会话并恢复键鼠跟随。
 仅支持 **Codex 的本地执行环境**；不假设普通 ChatGPT 聊天或云端任务会调用本机脚本。
 
+## 一键配置（macOS / Windows）
+
+安装并登录支持 Hooks 的 Codex，安装 Python 3.9+，从桌宠设置 → AI 伴侣点击 **一键配置联动**。
+桌宠内嵌安装器和现有 `pet_hook.py`，自动检测 Python，将脚本写入用户私有目录，生成或复用密钥，备份并合并 `$CODEX_HOME/hooks.json`（默认 `~/.codex/hooks.json`），然后开启联动。
+无需克隆仓库、复制密钥、修改 JSON 或 command 启动器。安装器不下载或执行第三方安装程序。
+
+**仍需一次人工确认：** 在 Codex 的 Hooks 界面（CLI `/hooks`）审阅并信任脚本，再开启任务。桌宠不会修改信任记录、替你审批命令或设置 macOS 输入监控权限。
+设置区会分别显示“桌宠已就绪，等待 Codex 首个事件”和“已收到 Codex 事件，联动正常”。后者表示当前桌宠进程启动以来收到过有效事件，不代表现在仍有任务运行。
+
+- macOS 私有目录：`~/Library/Application Support/YIERBUBU Codex/`。
+- Windows 私有目录：`%APPDATA%\YIERBUBU Codex\`；应用可直接读取配置，无需全局环境变量。
+- 目录内包含 `connection.json`、`hook.py`（读连接配置的入口）、原有 `pet_hook.py`（事件映射器）及 `backups/`。
+- 配置重复执行是幂等的；只有需要修改时才备份。只替换同一私有 `hook.py` 路径的旧条目或安装器记录的受管条目，其他事件、匹配条件和 Hooks 保留。
+- 不会扫描或删除其他路径下的手工 Hook。若曾自行安装到其他目录，请在 Codex 中移除那条旧桌宠 Hook，避免重复通知。
+- 无效 JSON、密钥或端口会报错并保留原文件。写入使用临时文件与替换，失败回滚已写入文件；原文件备份位置会显示在设置中。
+- `YIERBUBU_AI_TOKEN` 环境变量仍优先于保存配置；若与已保存配置冲突，安装器会提示，不静默更换密钥。自定义 `CODEX_HOME` 须对桌宠进程可见。
+- 关闭联动开关仅停止接收；完全移除时删除指向上述 `hook.py` 的桌宠条目，保留其他 Hooks。备份可能包含其他配置，请只保存在本机。
+
+以下命令行流程保留给旧构建或高级手动配置。
+
 ## 快速运行（macOS）
 
 需要 Node.js 22+、Python 3.9+、Rust stable 和 Xcode Command Line Tools。
@@ -165,7 +185,7 @@ CI 在 macOS、Windows 上运行原生测试，并在 Linux 运行浏览器测�
 
 ### macOS 双击启动
 
-应用也可从当前用户的 `~/Library/Application Support/YIERBUBU Codex/connection.json` 读取 `token` 和 `port`，因此安装到 `/Applications/YIERBUBU.app` 后无需命令启动器。该文件须归当前用户所有、权限为 `0600`，密钥不随应用打包。既有 Hooks 应读取同一份配置。显式设置 `YIERBUBU_AI_TOKEN` 时优先使用环境变量配置；无有效配置时联动不启动。此支持不会自动安装或信任 Hooks，也不会自动开启联动开关。
+应用也可从当前用户的 `~/Library/Application Support/YIERBUBU Codex/connection.json` 读取 `token` 和 `port`，因此安装到 `/Applications/YIERBUBU.app` 后无需命令启动器。该文件须归当前用户所有、权限为 `0600`，密钥不随应用打包。既有 Hooks 应读取同一份配置。显式设置 `YIERBUBU_AI_TOKEN` 时优先使用环境变量配置；无有效配置时联动不启动。点击“一键配置联动”会安装 Hooks 并开启开关，但脚本信任仍由用户在 Codex 中确认。
 
 ### 状态动作与真实按键
 

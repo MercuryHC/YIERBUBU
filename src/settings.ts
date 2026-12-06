@@ -173,3 +173,45 @@ form.addEventListener('change', (event) => {
 });
 
 void loadSettings();
+
+const aiSetup = document.querySelector<HTMLButtonElement>('#ai-setup')!;
+const aiSetupStatus = document.querySelector<HTMLParagraphElement>('#ai-setup-status')!;
+const aiConnectionStatus = document.querySelector<HTMLParagraphElement>('#ai-connection-status')!;
+let configuringAi = false;
+interface AiSetupResult { changed: boolean; backupPath: string | null; hooksPath: string }
+async function loadAiSetup(): Promise<void> {
+  if (!tauri) { aiSetup.disabled = true; aiSetupStatus.textContent = '请从桌宠打开设置。'; return; }
+  try {
+    const result = await tauri.core.invoke<{ configured: boolean; hooksPath: string }>('get_ai_setup_status');
+    aiSetup.textContent = result.configured ? '检查并修复配置' : '一键配置联动';
+    aiSetupStatus.textContent = result.configured ? '发现已有配置，可检查并修复；重复配置不会添加重复条目。' : '无需复制脚本、填写密钥或手动编辑配置。';
+    document.querySelector('#ai-hooks-path')!.textContent = `Hooks 配置：${result.hooksPath}`;
+  } catch (error) { aiSetupStatus.textContent = String(error); }
+}
+aiSetup.addEventListener('click', () => {
+  if (!tauri || configuringAi) return;
+  configuringAi = true; aiSetup.disabled = true; fields.disabled = true;
+  aiSetupStatus.textContent = '正在检测 Python、备份并配置联动…';
+  void saving.then(() => tauri!.core.invoke<AiSetupResult>('configure_ai_hooks')).then(async result => {
+    aiSetup.textContent = '检查并修复配置';
+    aiSetupStatus.textContent = result.changed
+      ? '配置完成，联动已开启。请在 Codex 中审阅并信任桌宠脚本，然后开启一次任务。'
+      : '配置已是最新，联动已开启。若尚未响应，请在 Codex 中确认脚本信任。';
+    document.querySelector('#ai-hooks-path')!.textContent = `Hooks 配置：${result.hooksPath}`;
+    document.querySelector('#ai-backup-path')!.textContent = result.backupPath ? `原配置备份：${result.backupPath}` : '此次未修改配置文件。';
+    await loadSettings();
+  }).catch(error => { aiSetupStatus.textContent = String(error); })
+    .finally(() => { configuringAi = false; aiSetup.disabled = false; void loadSettings(); });
+});
+async function pollAiConnection(): Promise<void> {
+  if (!tauri) return;
+  try {
+    const result = await tauri.core.invoke<{ listening: boolean; error: string | null; lastEventAt: number }>('get_ai_status');
+    aiConnectionStatus.textContent = result.error ?? (result.listening
+      ? result.lastEventAt > 0 ? '已收到 Codex 事件，联动正常。' : '桌宠已就绪，等待 Codex 首个事件；请确认脚本信任并开启任务。'
+      : '联动未开启。');
+  } catch { aiConnectionStatus.textContent = '暂时无法读取连接状态。'; }
+  window.setTimeout(() => void pollAiConnection(), document.hidden ? 3000 : 1000);
+}
+void loadAiSetup();
+void pollAiConnection();

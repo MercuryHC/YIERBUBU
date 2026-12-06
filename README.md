@@ -192,14 +192,17 @@
 
 动图使用本分支的实际动画渲染器录制，以演示事件切换状态；H 键片段注入与原生监听相同的按键事件，展示接管时序。实际使用时，状态来自本机 Codex Hooks，键鼠事件来自你的真实操作。
 
-### 开启联动
+### 开启联动：桌宠内一键配置
 
-1. 按[完整配置指南](docs/codex-companion.md#快速运行macos)准备 Python 3.9+，为桌宠与 Hook 脚本配置**同一个**随机 `YIERBUBU_AI_TOKEN`。本地端口默认 `47831`，可通过 `YIERBUBU_AI_PORT` 修改。
-2. 在仓库根目录运行 `python3 integrations/codex/configure_hooks.py > hooks.generated.json`，将生成的 `hooks` 条目合并至 Codex 的 `hooks.json`，**保留原有配置**。生成器不会自动安装或覆盖配置。
-3. 在 Codex 的 Hooks 界面审阅并信任这些脚本，再开启一次本地任务。脚本路径改变后需重新生成、审阅。
-4. 右键桌宠 → **设置 → AI 伴侣 → 联动 Codex**。需要浮起的字符效果时，同时开启 **按键投影**。
+1. 安装并登录支持 Hooks 的本机 Codex，确保电脑已有 **Python 3.9+**。
+2. 右键桌宠 → **设置 → AI 伴侣 → 一键配置联动**。桌宠自动安装现有 Hook 脚本、生成或复用密钥、备份并合并配置，完成后开启联动；不需要复制脚本或编辑 JSON。
+3. 在 Codex 的 Hooks 界面（CLI 输入 `/hooks`）审阅并信任桌宠脚本，然后开启一次任务。桌宠设置出现 **“已收到 Codex 事件，联动正常”** 即表示链路已打通。需要浮起字符时，再开启 **按键投影**。
 
-macOS 从 Finder 双击启动时，可使用用户私有的 `~/Library/Application Support/YIERBUBU Codex/connection.json` 保存连接配置，详见[双击启动说明](docs/codex-companion.md#macos-双击启动)。桌宠和 Hooks 必须读取同一个密钥；仅开启界面开关不能代替首次配置。Windows 的环境变量配置见完整指南。
+后续从“应用程序”双击桌宠即可。重复点击 **检查并修复配置** 不会添加重复条目；已有密钥、端口和其他 Hooks 保留。配置位置与备份位置可在设置中展开查看。更新脚本后，Codex 可能要求重新确认信任，桌宠不会代你确认。
+
+支持 macOS 和 Windows。缺少 Python 时会提示安装；没有检测到真实事件时只显示“等待 Codex 首个事件”，不会把本机监听成功当成联动成功。已有 `CODEX_HOME` 配置会沿用；使用自定义目录时，启动桌宠的环境须包含该变量。
+
+一键配置只提供给包含此功能的新构建，尚未发布 Release；旧版桌宠仍需[手动配置](docs/codex-companion.md#快速运行macos)。运行原理、路径与排错见 [Codex 联动指南](docs/codex-companion.md)。
 
 ### 状态与动作
 

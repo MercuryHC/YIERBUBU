@@ -1,7 +1,8 @@
 mod core;
+pub mod setup;
 use self::core::{AiEvent, Snapshot, StateManager};
 use serde::{Deserialize, Serialize};
-use std::{net::UdpSocket, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}, thread, time::{Duration, SystemTime, UNIX_EPOCH}};
+use std::{net::UdpSocket, sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU64, Ordering}}, thread, time::{Duration, SystemTime, UNIX_EPOCH}};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -10,6 +11,7 @@ struct Runtime {
     stop: Arc<AtomicBool>,
     worker: Option<thread::JoinHandle<()>>,
     manager: Arc<Mutex<StateManager>>,
+    last_event_at: Arc<AtomicU64>,
     #[cfg(test)]
     port: u16,
 }
@@ -23,7 +25,7 @@ impl Drop for Runtime {
 pub struct Bridge { runtime: Mutex<Option<Runtime>>, error: Mutex<Option<String>> }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct BridgeStatus { listening: bool, error: Option<String>, snapshot: Snapshot }
+pub struct BridgeStatus { listening: bool, error: Option<String>, snapshot: Snapshot, last_event_at: u64 }
 fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
 
 #[derive(Deserialize)]
@@ -44,24 +46,19 @@ fn connection_settings() -> Result<(String, u16), String> {
             .parse::<u16>().map_err(|_| "AI 端口需为 1024–65535")?;
         return validate_connection(token, port);
     }
+    let path = setup::connection_dir()?.join("connection.json");
+    let file = std::fs::File::open(path).map_err(|_| "请先点击一键配置联动")?;
+    let metadata = file.metadata().map_err(|_| "无法读取联动配置")?;
+    if !metadata.is_file() || metadata.len() > 16384 { return Err("联动配置文件无效".into()); }
     #[cfg(target_os = "macos")]
     {
         use std::os::unix::fs::MetadataExt;
-        let home = std::env::var_os("HOME").ok_or("无法定位用户联动配置")?;
-        let path = std::path::PathBuf::from(home)
-            .join("Library/Application Support/YIERBUBU Codex/connection.json");
-        let file = std::fs::File::open(path).map_err(|_| "请先配置 Codex 联动密钥")?;
-        let metadata = file.metadata().map_err(|_| "无法读取联动配置")?;
-        if !metadata.is_file() || metadata.len() > 16384
-            || metadata.mode() & 0o077 != 0 || metadata.uid() != unsafe { libc::geteuid() } {
+        if metadata.mode() & 0o077 != 0 || metadata.uid() != unsafe { libc::geteuid() } {
             return Err("联动配置需归当前用户所有，且仅当前用户可读写（0600）".into());
         }
-        let config: SavedConnection = serde_json::from_reader(file)
-            .map_err(|_| "联动配置格式无效")?;
-        return validate_connection(config.token, config.port);
     }
-    #[cfg(not(target_os = "macos"))]
-    Err("请配置 YIERBUBU_AI_TOKEN 后重新启动桌宠".into())
+    let config: SavedConnection = serde_json::from_reader(file).map_err(|_| "联动配置格式无效")?;
+    validate_connection(config.token, config.port)
 }
 
 impl Bridge {
@@ -87,6 +84,8 @@ impl Bridge {
         let port = socket.local_addr().unwrap().port();
         let stop = Arc::new(AtomicBool::new(false));
         let manager = Arc::new(Mutex::new(StateManager::default()));
+        let last_event_at = Arc::new(AtomicU64::new(0));
+        let worker_last_event = last_event_at.clone();
         let worker_stop = stop.clone();
         let worker_manager = manager.clone();
         let worker = thread::Builder::new().name("ai-event-bridge".into()).spawn(move || {
@@ -97,15 +96,17 @@ impl Bridge {
                 let Ok(envelope) = serde_json::from_slice::<Envelope>(&bytes[..length]) else { continue; };
                 if envelope.token != token { continue; }
                 if worker_manager.lock().unwrap().accept(envelope.event, now_ms()) {
+                    worker_last_event.store(now_ms(), Ordering::Relaxed);
                     let _ = socket.send_to(b"ok", peer);
                 }
             }
         }).map_err(|e| e.to_string())?;
-        Ok(Runtime { stop, worker: Some(worker), manager, #[cfg(test)] port })
+        Ok(Runtime { stop, worker: Some(worker), manager, last_event_at, #[cfg(test)] port })
     }
     fn status(&self) -> BridgeStatus {
         let runtime = self.runtime.lock().unwrap();
         BridgeStatus {
+            last_event_at: runtime.as_ref().map(|r| r.last_event_at.load(Ordering::Relaxed)).unwrap_or(0),
             listening: runtime.is_some(), error: self.error.lock().unwrap().clone(),
             snapshot: runtime.as_ref().map(|r| r.manager.lock().unwrap().snapshot(now_ms())).unwrap_or_default(),
         }

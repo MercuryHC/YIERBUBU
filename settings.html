@@ -44,7 +44,15 @@
           <section aria-labelledby="ai-title">
             <h2 id="ai-title">AI 伴侣（实验功能）</h2>
             <label class="switch-row">联动 Codex<input type="checkbox" name="aiCompanion" aria-describedby="ai-help"></label>
-            <p id="ai-help">跟随 AI 工作、等待和停止；关闭后恢复键鼠跟随。首次使用请按仓库的 Codex 联动指南配置连接。</p>
+            <p id="ai-help">跟随 AI 工作、等待和停止；关闭后恢复键鼠跟随。首次使用点击下方按钮，自动备份并合并现有 Hooks，不影响其他联动。</p>
+            <button type="button" id="ai-setup">一键配置联动</button>
+            <p id="ai-setup-status" role="status">检测配置中…</p>
+            <p id="ai-connection-status" role="status"></p>
+            <details><summary>配置位置与首次确认</summary>
+              <p>需要本机安装支持 Hooks 的 Codex 和 Python 3.9+。配置后，请在 Codex 的 Hooks 界面（CLI 输入 /hooks）信任桌宠脚本，再开启一次任务。</p>
+              <p>不会自动批准 Codex 操作，也不会修改其他 Hooks 的信任状态。</p>
+              <p id="ai-hooks-path"></p><p id="ai-backup-path"></p>
+            </details>
           </section>
           <section aria-labelledby="interaction-title">
             <h2 id="interaction-title">交互</h2>
