@@ -30,6 +30,7 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: './src-tauri -> target'
+          cache-on-failure: true
       - run: npm ci
       - run: npm run build
       - run: python3 -m unittest discover -s tests -v
@@ -46,7 +47,13 @@ jobs:
           test "$GITHUB_REF_NAME" = "release/v$version"
           mkdir -p release-assets
           cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg release-assets/
-          lipo -archs src-tauri/target/universal-apple-darwin/release/bundle/macos/YIERBUBU.app/Contents/MacOS/yierbubu | tee release-assets/ARCHITECTURES.txt
+          dmg=(release-assets/*.dmg)
+          test "${#dmg[@]}" -eq 1
+          hdiutil verify "${dmg[0]}"
+          mount_dir=$(mktemp -d)
+          hdiutil attach "${dmg[0]}" -readonly -nobrowse -mountpoint "$mount_dir"
+          trap 'hdiutil detach "$mount_dir" || true' EXIT
+          lipo -archs "$mount_dir/YIERBUBU.app/Contents/MacOS/yierbubu" | tee release-assets/ARCHITECTURES.txt
           grep -q arm64 release-assets/ARCHITECTURES.txt
           grep -q x86_64 release-assets/ARCHITECTURES.txt
           cp "releases/v$version.md" release-assets/Codex-Usage.md
