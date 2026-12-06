@@ -1,9 +1,9 @@
-import type { PawMotion } from '../bearScene';
-import { deskIdlePoseAt, teaDurationMs, type DeskIdlePose, type PhonePose } from '../idleActions';
+import type { Character, PawMotion } from '../bearScene';
+import { deskIdlePoseAt, teaDurationMs, bobaDurationMs, type DeskIdlePose, type PhonePose } from '../idleActions';
 import type { AiState } from './presentation';
 
 // Reuse the renderer's head/gaze controls without the phone, sweat or idle lifecycle.
-export function aiGesture(state: AiState, elapsed: number, reduced: boolean): {
+export function aiGesture(state: AiState, elapsed: number, reduced: boolean, character: Character = '一二'): {
   head: DeskIdlePose | null; left: PawMotion | null; right: PawMotion | null;
 } {
   const t = reduced ? 0 : elapsed / 1000;
@@ -13,7 +13,11 @@ export function aiGesture(state: AiState, elapsed: number, reduced: boolean): {
   const left = null, right = null;
   switch (state) {
     case 'waiting':
-      return { head: deskIdlePoseAt('tea', reduced ? 2500 : elapsed % teaDurationMs, reduced), left, right };
+      return { head: deskIdlePoseAt(character === '布布' ? 'boba' : 'tea',
+        reduced ? 2500 : elapsed % (character === '布布' ? bobaDurationMs : teaDurationMs), reduced), left, right };
+    case 'stopped':
+    case 'success':
+      return { head: character === '布布' ? deskIdlePoseAt('phone', elapsed, reduced) : null, left, right };
     case 'error':
       head.headExtraRot = Math.sin(t * 7) * .09;
       head.headExtraX = Math.sin(t * 7) * 5;
