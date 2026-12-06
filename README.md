@@ -202,7 +202,7 @@
 
 支持 macOS 和 Windows。缺少 Python 时会提示安装；没有检测到真实事件时只显示“等待 Codex 首个事件”，不会把本机监听成功当成联动成功。已有 `CODEX_HOME` 配置会沿用；使用自定义目录时，启动桌宠的环境须包含该变量。
 
-一键配置只提供给包含此功能的新构建，尚未发布 Release；旧版桌宠仍需[手动配置](docs/codex-companion.md#快速运行macos)。运行原理、路径与排错见 [Codex 联动指南](docs/codex-companion.md)。
+一键配置从 **v0.2.0** 起提供：[下载 macOS 安装包](https://github.com/MercuryHC/YIERBUBU/releases/tag/v0.2.0)。旧版桌宠仍需[手动配置](docs/codex-companion.md#快速运行macos)。运行原理、路径与排错见 [Codex 联动指南](docs/codex-companion.md)。
 
 ### 状态与动作
 
