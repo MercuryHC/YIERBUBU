@@ -141,6 +141,7 @@ def install(root, codex_home, interpreter, adapter, environment=None):
 
 
 def main():
+    sys.stdin.reconfigure(encoding='utf-8', errors='strict')
     sys.stdout.reconfigure(encoding='utf-8')
     try:
         payload = json.loads(sys.stdin.read(1024 * 1024))
