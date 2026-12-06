@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('installer', ROOT / 'integrations/codex/install_hooks.py')
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
-ADAPTER = (ROOT / 'integrations/codex/pet_hook.py').read_text()
+ADAPTER = (ROOT / 'integrations/codex/pet_hook.py').read_text(encoding='utf-8')
 
 class InstallerTests(unittest.TestCase):
     def setUp(self):
@@ -33,10 +33,10 @@ class InstallerTests(unittest.TestCase):
         self.hooks.write_text(json.dumps(original))
         result = self.install()
         config = (self.root / 'connection.json').read_bytes()
-        data = json.loads(self.hooks.read_text())
+        data = json.loads(self.hooks.read_text(encoding='utf-8'))
         self.assertEqual(data['unknown'], 42)
         self.assertEqual(data['hooks']['Stop'][0], original['hooks']['Stop'][0])
-        self.assertEqual(json.loads((Path(result['backupPath']) / 'hooks.json').read_text()), original)
+        self.assertEqual(json.loads((Path(result['backupPath']) / 'hooks.json').read_text(encoding='utf-8')), original)
         for event in installer.EVENTS:
             commands = [h['command'] for entry in data['hooks'][event] for h in entry['hooks']]
             self.assertEqual(commands.count(json.loads(config)['managedHookCommand']), 1)
@@ -51,7 +51,7 @@ class InstallerTests(unittest.TestCase):
             {'type':'command','command':f'"old-python" "{self.root / "hook.py"}"'},
             {'type':'command','command':'unrelated'}]}]}}))
         self.install()
-        groups = json.loads(self.hooks.read_text())['hooks']['Stop']
+        groups = json.loads(self.hooks.read_text(encoding='utf-8'))['hooks']['Stop']
         self.assertEqual(groups[0], {'matcher':'x','hooks':[{'type':'command','command':'unrelated'}]})
         self.assertEqual(len(groups), 2)
 
@@ -59,7 +59,7 @@ class InstallerTests(unittest.TestCase):
         for content in ['{broken', '[]', '{"hooks":{"Stop":{}}}', '{"hooks":{"Stop":[{"hooks":[null]}]}}']:
             self.hooks.write_text(content)
             with self.assertRaises(ValueError): self.install()
-            self.assertEqual(self.hooks.read_text(), content)
+            self.assertEqual(self.hooks.read_text(encoding='utf-8'), content)
             self.assertFalse(self.root.exists())
 
     def test_environment_conflict_does_not_modify_files(self):
@@ -73,7 +73,7 @@ class InstallerTests(unittest.TestCase):
         config = {'token':'x'*32,'port':47888,'custom':'keep'}
         (self.root / 'connection.json').write_text(json.dumps(config))
         self.install()
-        saved = json.loads((self.root / 'connection.json').read_text())
+        saved = json.loads((self.root / 'connection.json').read_text(encoding='utf-8'))
         for key in config: self.assertEqual(saved[key], config[key])
         if os.name != 'nt': self.assertEqual((self.root / 'connection.json').stat().st_mode & 0o777, 0o600)
 
@@ -99,7 +99,7 @@ class InstallerTests(unittest.TestCase):
             return result
         with patch.object(installer, 'atomic_write', edit_between):
             with self.assertRaises(ValueError): self.install()
-        self.assertEqual(json.loads(self.hooks.read_text()), {'other':'new'})
+        self.assertEqual(json.loads(self.hooks.read_text(encoding='utf-8')), {'other':'new'})
 
     def test_installed_wrapper_sends_existing_protocol(self):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server:
@@ -127,6 +127,6 @@ class InstallerTests(unittest.TestCase):
         target = self.codex / 'real.json'; target.write_text('{}')
         self.hooks.unlink(); self.hooks.symlink_to(target)
         with self.assertRaises(ValueError): self.install()
-        self.assertEqual(target.read_text(), '{}')
+        self.assertEqual(target.read_text(encoding='utf-8'), '{}')
 
 if __name__ == '__main__': unittest.main()
