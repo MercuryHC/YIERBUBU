@@ -170,3 +170,25 @@ test('native mouse and trackpad activity preempt AI typing and then resume', asy
   await page.waitForTimeout(120);
   expect(await canvas(page)).not.toBe(tea);
 });
+
+test('Bubu waits with boba and rests with a phone while Yier keeps tea and fishing', async ({ page }) => {
+  const kinds = await page.evaluate(async () => {
+    const { aiGesture } = await import('/src/ai/animation.ts');
+    return ['一二', '布布'].map(character => ['waiting', 'stopped', 'success'].map(state =>
+      aiGesture(state, 2600, true, character).head?.kind ?? 'fishing'));
+  });
+  expect(kinds).toEqual([['tea', 'fishing', 'fishing'], ['boba', 'phone', 'phone']]);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.testPreferences.character = '布布';
+    w.testListeners['pet-preferences']({ payload: w.testPreferences });
+  });
+  await page.waitForTimeout(3000);
+  await state(page, 'stopped');
+  await expect(page.locator('#bear-scene')).toHaveAttribute('aria-label', /布布.*手机/);
+  await state(page, 'idle');
+  await expect(page.locator('#bear-scene')).toHaveAttribute('aria-label', /布布.*手机/);
+  await page.keyboard.down('h');
+  await expect(page.locator('#press-status')).toContainText('按下');
+  await page.keyboard.up('h');
+});

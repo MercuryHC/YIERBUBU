@@ -466,7 +466,7 @@ async function startBearScene(
     let leftPose = left.pose;
     let rightPose = right.pose;
     if (aiEnabled && aiState !== 'idle' && !physicalPriority) {
-      const gesture = aiGesture(aiState, now - aiSince, reducedMotion.matches || !inputEnabled);
+      const gesture = aiGesture(aiState, now - aiSince, reducedMotion.matches || !inputEnabled, character);
       leftPose = gesture.left; rightPose = gesture.right;
       deskIdle = gesture.head;
       if (aiTyping) {
@@ -1107,7 +1107,7 @@ async function startBearScene(
           // A stopped turn is time to rest, not proof of task success.
           idleExit = null;
           lastActivityAt = aiSince;
-          startIdle('fishing', aiSince);
+          startIdle(selectedCharacter === '布布' ? 'phone' : 'fishing', aiSince);
         }
       }
       updateIdleScene();
