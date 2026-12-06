@@ -7,7 +7,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-v0.2.0-f28ba6?style=flat-square" alt="Version v0.2.0" />
+    <img src="https://img.shields.io/badge/Version-v0.1.0-f28ba6?style=flat-square" alt="Version v0.1.0" />
     <img src="https://img.shields.io/badge/Tauri-v2%20%2B%20Rust-c98660?style=flat-square&logo=tauri&logoColor=fff" alt="Tauri v2 + Rust" />
     <img src="https://img.shields.io/badge/Frontend-TypeScript%20%2B%20Canvas%202D-583a2e?style=flat-square&logo=typescript&logoColor=fff" alt="TypeScript + Canvas 2D" />
     <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Web%20%E9%A2%84%E8%A7%88-818cf8?style=flat-square" alt="Platform Windows & Web" />
@@ -166,18 +166,43 @@
 
 桌宠可以跟随 **本机 Codex Hooks** 展示工作状态。此功能默认关闭，需要使用包含本功能的桌面构建；旧版发行包不一定包含。纯浏览器预览无法连接原生接收器。当前是状态联动，尚不支持在桌宠内聊天，也不会自动读取普通 ChatGPT 对话或云端任务。
 
-### 下载安装包
+### 动态效果预览
 
-[v0.2.0 Release](https://github.com/MercuryHC/YIERBUBU/releases/tag/v0.2.0) 提供 macOS 通用 DMG（Apple Silicon / Intel）、Codex 配置包和 SHA-256 校验值。安装后，解压配置包并运行 `python3 install_macos.py`，即可备份、合并本机 Hook 配置并创建私有连接文件；然后在 Codex 中审阅信任脚本，并开启桌宠联动。安装包未经过 Apple Developer ID 签名及公证，首次运行请按 Release 中的系统提示处理。
+一二和布布都支持 AI 状态联动，等待与休息动作各有不同，可在 **设置 → 外观 → 角色** 中切换。
 
-### 开启联动
+<table>
+  <tr><th width="50%">一二</th><th width="50%">布布</th></tr>
+  <tr>
+    <td align="center"><strong>思考 · 随机字符打字</strong><br><img src="docs/images/codex-thinking.gif" width="360" alt="一二：思考 · 随机字符打字"><br><sub>模拟字符只用于动画，不向任何应用输入文字。</sub></td>
+    <td align="center"><strong>思考 · 随机字符打字</strong><br><img src="docs/images/codex-bubu-thinking.gif" width="360" alt="布布：思考 · 随机字符打字"><br><sub>模拟字符只用于动画，不向任何应用输入文字。</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>等待授权 · 喝茶</strong><br><img src="docs/images/codex-waiting.gif" width="360" alt="一二：等待授权 · 喝茶"><br><sub>操作仍由你在 Codex 中确认。</sub></td>
+    <td align="center"><strong>等待授权 · 喝奶茶</strong><br><img src="docs/images/codex-bubu-waiting.gif" width="360" alt="布布：等待授权 · 喝奶茶"><br><sub>操作仍由你在 Codex 中确认。</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>响应结束 · 摸鱼中</strong><br><img src="docs/images/codex-fishing.gif" width="360" alt="一二：响应结束 · 摸鱼中"><br><sub>沿用原动画和文字；响应结束不代表任务成功。</sub></td>
+    <td align="center"><strong>响应结束 · 玩手机</strong><br><img src="docs/images/codex-bubu-phone.gif" width="360" alt="布布：响应结束 · 玩手机"><br><sub>沿用原动画和文字；响应结束不代表任务成功。</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>真实输入优先 · H 键接管</strong><br><img src="docs/images/codex-input-priority.gif" width="360" alt="一二：真实输入优先 · H 键接管"><br><sub>随机打字 → 按住 H → 松开约 0.9 秒 → 恢复。</sub></td>
+    <td align="center"><strong>真实输入优先 · H 键接管</strong><br><img src="docs/images/codex-bubu-input-priority.gif" width="360" alt="布布：真实输入优先 · H 键接管"><br><sub>随机打字 → 按住 H → 松开约 0.9 秒 → 恢复。</sub></td>
+  </tr>
+</table>
 
-1. 按[完整配置指南](docs/codex-companion.md#快速运行macos)准备 Python 3.9+，为桌宠与 Hook 脚本配置**同一个**随机 `YIERBUBU_AI_TOKEN`。本地端口默认 `47831`，可通过 `YIERBUBU_AI_PORT` 修改。
-2. 在仓库根目录运行 `python3 integrations/codex/configure_hooks.py > hooks.generated.json`，将生成的 `hooks` 条目合并至 Codex 的 `hooks.json`，**保留原有配置**。生成器不会自动安装或覆盖配置。
-3. 在 Codex 的 Hooks 界面审阅并信任这些脚本，再开启一次本地任务。脚本路径改变后需重新生成、审阅。
-4. 右键桌宠 → **设置 → AI 伴侣 → 联动 Codex**。需要浮起的字符效果时，同时开启 **按键投影**。
+动图使用本分支的实际动画渲染器录制，以演示事件切换状态；H 键片段注入与原生监听相同的按键事件，展示接管时序。实际使用时，状态来自本机 Codex Hooks，键鼠事件来自你的真实操作。
 
-macOS 从 Finder 双击启动时，可使用用户私有的 `~/Library/Application Support/YIERBUBU Codex/connection.json` 保存连接配置，详见[双击启动说明](docs/codex-companion.md#macos-双击启动)。桌宠和 Hooks 必须读取同一个密钥；仅开启界面开关不能代替首次配置。Windows 的环境变量配置见完整指南。
+### 开启联动：桌宠内一键配置
+
+1. 安装并登录支持 Hooks 的本机 Codex，确保电脑已有 **Python 3.9+**。
+2. 右键桌宠 → **设置 → AI 伴侣 → 一键配置联动**。桌宠自动安装现有 Hook 脚本、生成或复用密钥、备份并合并配置，完成后开启联动；不需要复制脚本或编辑 JSON。
+3. 在 Codex 的 Hooks 界面（CLI 输入 `/hooks`）审阅并信任桌宠脚本，然后开启一次任务。桌宠设置出现 **“已收到 Codex 事件，联动正常”** 即表示链路已打通。需要浮起字符时，再开启 **按键投影**。
+
+后续从“应用程序”双击桌宠即可。重复点击 **检查并修复配置** 不会添加重复条目；已有密钥、端口和其他 Hooks 保留。配置位置与备份位置可在设置中展开查看。更新脚本后，Codex 可能要求重新确认信任，桌宠不会代你确认。
+
+支持 macOS 和 Windows。缺少 Python 时会提示安装；没有检测到真实事件时只显示“等待 Codex 首个事件”，不会把本机监听成功当成联动成功。已有 `CODEX_HOME` 配置会沿用；使用自定义目录时，启动桌宠的环境须包含该变量。
+
+一键配置从 **v0.2.0** 起提供：[下载 macOS 安装包](https://github.com/MercuryHC/YIERBUBU/releases/tag/v0.2.0)。旧版桌宠仍需[手动配置](docs/codex-companion.md#快速运行macos)。运行原理、路径与排错见 [Codex 联动指南](docs/codex-companion.md)。
 
 ### 状态与动作
 
@@ -185,19 +210,19 @@ macOS 从 Finder 双击启动时，可使用用户私有的 `~/Library/Applicati
 | --- | --- |
 | 思考 / 等待模型响应 | 随机字母键模拟打字；开启按键投影后显示模拟字符 |
 | 执行工具 | 更快的双爪敲键盘动作 |
-| 等待授权 | 喝茶，显示等待授权文字；不会替你批准操作 |
-| 停止响应 / 协议层成功 | 使用原有「摸鱼中」动画和文字，新任务或真实输入可唤醒 |
+| 等待授权 | 一二喝茶，布布喝奶茶，显示等待授权文字；不会替你批准操作 |
+| 停止响应 / 协议层成功 | 一二使用原有「摸鱼中」动画和文字，布布玩手机；新任务或真实输入可唤醒 |
 | 模型请求异常 | 摇头、惊讶表情与异常提示；重试后可恢复 |
 
-**真实输入优先。** 你敲键盘时，桌宠清除模拟投影，映射真实按键；长按期间暂停 AI 模拟，松开约 **0.9 秒**后恢复当前状态。模拟字母只是 Canvas/DOM 动画，不发送系统按键，也不会向聊天框、编辑器或终端输入文字。状态文字沿用原动画的粗体与白色描边，不使用气泡；AI 状态不会持续冒汗。
+**真实键鼠输入优先。** 你敲键盘时，桌宠清除模拟投影，映射真实按键；长按期间暂停 AI 模拟，松开约 **0.9 秒**后恢复当前状态。移动鼠标或触摸板、点击、滚动也会暂停 AI 打字，恢复握鼠跟随；停止操作约 **0.9 秒**后恢复 AI 动作。模拟字母只是 Canvas/DOM 动画，不发送系统按键，也不会向聊天框、编辑器或终端输入文字。状态文字沿用原动画的粗体与白色描边，不使用气泡；工作状态不会持续冒汗，玩手机保留原动画表情。
 
-`Stop` 只表示响应停止，**不等于任务成功**；摸鱼是休息动作，不是成功判定。等待授权会持续到下一次相关事件；长时间无事件的状态会过期。减少动态效果时使用静态姿势。
+`Stop` 只表示响应停止，**不等于任务成功**；摸鱼、玩手机都是休息动作，不是成功判定。等待授权会持续到下一次相关事件；长时间无事件的状态会过期。减少动态效果时使用静态姿势。
 
-### macOS 真实按键不生效时
+### macOS 真实键鼠不生效时
 
-AI 动画不需要输入监控权限，但**跨应用真实按键映射需要**。在系统设置 → **隐私与安全性 → 输入监控**允许当前安装的 YIERBUBU，并退出重开。桌宠设置应显示“桌宠可在后台响应键鼠”。
+AI 动画不需要输入监控权限，但**跨应用真实键鼠跟随需要**。在系统设置 → **隐私与安全性 → 输入监控**允许当前安装的 YIERBUBU，并退出重开。桌宠设置应显示“桌宠可在后台响应键鼠”。
 
-如果系统开关已开启、桌宠仍显示“请求授权”，尤其是替换自行构建的应用后，请移除旧的 YIERBUBU 授权条目，重新添加当前的 `/Applications/YIERBUBU.app`、开启权限并重启。验证时应在其他应用里用**实体键盘**输入，不能只用桌宠窗口内的按键测试代替。
+如果系统开关已开启、桌宠仍显示“请求授权”，尤其是替换自行构建的应用后，请移除旧的 YIERBUBU 授权条目，重新添加当前的 `/Applications/YIERBUBU.app`、开启权限并重启。验证时应在其他应用里用**实体键盘**输入，并移动鼠标或触摸板、点击和滚动；确认真实操作能接管，停下后 AI 动作恢复。不能只用桌宠窗口内的按键测试代替。
 
 ### 隐私与关闭
 
@@ -205,7 +230,7 @@ AI 动画不需要输入监控权限，但**跨应用真实按键映射需要**�
 
 关闭 **联动 Codex** 会停止监听、清空会话并恢复普通键鼠跟随；脚本发送失败不会阻止 Codex 工作。要完全卸载联动，另外移除你添加的 Hook 条目，保留其他 Hooks。
 
-完整配置、演示命令、已知限制与 Phase C 聊天架构计划见 [Codex 联动指南](docs/codex-companion.md)。
+完整配置、演示命令与已知限制见 [Codex 联动指南](docs/codex-companion.md)。
 
 ---
 
@@ -254,8 +279,3 @@ src-tauri/target/release/bundle/nsis/YIERBUBU_<版本>_x64-setup.exe
 ## 📄 开源协议
 
 本项目基于 [MIT License](./LICENSE) 开源。
-
-## Codex AI 伴侣（Phase A 实验功能）
-
-支持通过本地 Codex Hooks 驱动工作动画、授权等待与状态提示，默认关闭。
-配置、事件覆盖范围、测试和未来内置聊天的架构见 [Codex 联动指南](docs/codex-companion.md)。

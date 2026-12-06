@@ -5,7 +5,7 @@ async function state(page: Page, value: string) {
   if (value !== 'idle') await expect(page.locator('.ai-status')).toHaveAttribute('data-state', value);
 }
 async function canvas(page: Page) {
-  return page.locator('canvas').evaluate((element: HTMLCanvasElement) => element.toDataURL());
+  return page.locator('#bear-scene').evaluate((element: HTMLCanvasElement) => element.toDataURL());
 }
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -147,4 +147,48 @@ test('physical typing preempts simulated keys and resumes only after release', a
   await page.waitForTimeout(400);
   await expect(page.locator('[data-source=ai]')).toHaveCount(0);
   await expect(page.locator('[data-source=ai] .projected-keycap').first()).toBeVisible({ timeout: 3000 });
+});
+
+test('native mouse and trackpad activity preempt AI typing and then resume', async ({ page }) => {
+  await page.evaluate(() => {
+    const w = window as any;
+    w.testPreferences.keyProjection = true;
+    w.testListeners['pet-preferences']({ payload: w.testPreferences });
+  });
+  await state(page, 'thinking');
+  await expect(page.locator('[data-source=ai] .projected-keycap').first()).toBeVisible();
+  for (const delta of [{ dx: 30, dy: 20 }, { dx: 0, dy: 0 }]) {
+    await page.evaluate(delta => (window as any).testListeners['pet-input']({ payload: { kind: 'mouse', ...delta } }), delta);
+    await expect(page.locator('[data-source=ai]')).toHaveCount(0);
+    await page.waitForTimeout(450);
+    await expect(page.locator('[data-source=ai]')).toHaveCount(0);
+    await expect(page.locator('[data-source=ai] .projected-keycap').first()).toBeVisible({ timeout: 3000 });
+  }
+  await state(page, 'waiting');
+  const tea = await canvas(page);
+  await page.evaluate(() => (window as any).testListeners['pet-input']({ payload: { kind: 'mouse', dx: 30, dy: 0 } }));
+  await page.waitForTimeout(120);
+  expect(await canvas(page)).not.toBe(tea);
+});
+
+test('Bubu waits with boba and rests with a phone while Yier keeps tea and fishing', async ({ page }) => {
+  const kinds = await page.evaluate(async () => {
+    const { aiGesture } = await import('/src/ai/animation.ts');
+    return ['一二', '布布'].map(character => ['waiting', 'stopped', 'success'].map(state =>
+      aiGesture(state, 2600, true, character).head?.kind ?? 'fishing'));
+  });
+  expect(kinds).toEqual([['tea', 'fishing', 'fishing'], ['boba', 'phone', 'phone']]);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.testPreferences.character = '布布';
+    w.testListeners['pet-preferences']({ payload: w.testPreferences });
+  });
+  await page.waitForTimeout(3000);
+  await state(page, 'stopped');
+  await expect(page.locator('#bear-scene')).toHaveAttribute('aria-label', /布布.*手机/);
+  await state(page, 'idle');
+  await expect(page.locator('#bear-scene')).toHaveAttribute('aria-label', /布布.*手机/);
+  await page.keyboard.down('h');
+  await expect(page.locator('#press-status')).toContainText('按下');
+  await page.keyboard.up('h');
 });

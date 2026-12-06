@@ -1,12 +1,28 @@
 # Phase A：Codex 桌宠联动原型
 
-本功能通过本机事件控制爪子、键帽、喝茶和摸鱼动画，不发送真实键盘输入，不调用模型 API。
+本功能通过本机事件驱动打字、等待与休息动画（一二喝茶、摸鱼；布布喝奶茶、玩手机），不发送真实键盘输入，不调用模型 API。
 默认关闭；设置 → AI 伴侣 → 联动 Codex。关闭后立即停止监听、清空会话并恢复键鼠跟随。
 仅支持 **Codex 的本地执行环境**；不假设普通 ChatGPT 聊天或云端任务会调用本机脚本。
 
-## 使用 Release 配置包
+## 一键配置（macOS / Windows）
 
-从 [v0.2.0 Release](https://github.com/MercuryHC/YIERBUBU/releases/tag/v0.2.0) 下载 macOS 通用 DMG 与 Codex 配置 ZIP。退出旧桌宠、安装到“应用程序”，解压配置包后运行 `python3 install_macos.py`。脚本保留已有密钥和其他 Hooks，备份后合并配置；随后在 Codex 中审阅信任脚本，再重启桌宠并开启联动。详见包内 README。以下手动方式供源码开发与自定义部署使用。
+安装并登录支持 Hooks 的 Codex，安装 Python 3.9+，从桌宠设置 → AI 伴侣点击 **一键配置联动**。
+桌宠内嵌安装器和现有 `pet_hook.py`，自动检测 Python，将脚本写入用户私有目录，生成或复用密钥，备份并合并 `$CODEX_HOME/hooks.json`（默认 `~/.codex/hooks.json`），然后开启联动。
+无需克隆仓库、复制密钥、修改 JSON 或 command 启动器。安装器不下载或执行第三方安装程序。
+
+**仍需一次人工确认：** 在 Codex 的 Hooks 界面（CLI `/hooks`）审阅并信任脚本，再开启任务。桌宠不会修改信任记录、替你审批命令或设置 macOS 输入监控权限。
+设置区会分别显示“桌宠已就绪，等待 Codex 首个事件”和“已收到 Codex 事件，联动正常”。后者表示当前桌宠进程启动以来收到过有效事件，不代表现在仍有任务运行。
+
+- macOS 私有目录：`~/Library/Application Support/YIERBUBU Codex/`。
+- Windows 私有目录：`%APPDATA%\YIERBUBU Codex\`；应用可直接读取配置，无需全局环境变量。
+- 目录内包含 `connection.json`、`hook.py`（读连接配置的入口）、原有 `pet_hook.py`（事件映射器）及 `backups/`。
+- 配置重复执行是幂等的；只有需要修改时才备份。只替换同一私有 `hook.py` 路径的旧条目或安装器记录的受管条目，其他事件、匹配条件和 Hooks 保留。
+- 不会扫描或删除其他路径下的手工 Hook。若曾自行安装到其他目录，请在 Codex 中移除那条旧桌宠 Hook，避免重复通知。
+- 无效 JSON、密钥或端口会报错并保留原文件。写入使用临时文件与替换，失败回滚已写入文件；原文件备份位置会显示在设置中。
+- `YIERBUBU_AI_TOKEN` 环境变量仍优先于保存配置；若与已保存配置冲突，安装器会提示，不静默更换密钥。自定义 `CODEX_HOME` 须对桌宠进程可见。
+- 关闭联动开关仅停止接收；完全移除时删除指向上述 `hook.py` 的桌宠条目，保留其他 Hooks。备份可能包含其他配置，请只保存在本机。
+
+以下命令行流程保留给旧构建或高级手动配置。
 
 ## 快速运行（macOS）
 
@@ -60,8 +76,8 @@ python3 integrations/codex/pet_hook.py --demo error --turn demo-3
 ```
 
 - thinking/working：不操作键盘也会模拟打字；thinking 随机字母投影（需开启投影），working 更快。不会产生真实按键或自动持续冒汗。
-- waiting：喝茶并提示等待授权。联动脚本不批准、不拒绝任何工具操作。
-- stopped/success：进入原有摸鱼动画并隐藏额外状态文字；后端终态 4 秒后退回 idle，摸鱼仍可持续到唤醒。error：摇头与异常提示，4 秒后退回 idle。
+- waiting：一二喝茶、布布喝奶茶并提示等待授权。联动脚本不批准、不拒绝任何工具操作。
+- stopped/success：一二进入原有摸鱼动画，布布玩手机，并隐藏额外状态文字；后端终态 4 秒后退回 idle，休息动作仍可持续到唤醒。error：摇头与异常提示，4 秒后退回 idle。
 - 关闭联动：提示消失，原按键投影、键鼠跟随、揉头、角色切换仍可用。
 - 开启系统“减少动态效果”：显示静态工作姿势与文字，不持续循环动画。
 - 暂停/隐藏桌宠：停止 AI 动画刷新；恢复后读取最新快照。
@@ -78,8 +94,8 @@ python3 integrations/codex/pet_hook.py --demo error --turn demo-3
 | --- | --- | --- |
 | UserPromptSubmit、PreModelRequest、PostToolUse | thinking | 敲键盘 |
 | PreToolUse | working | 更快敲键盘 |
-| PermissionRequest | waiting | 喝茶并提示授权 |
-| Stop | stopped | 原有“摸鱼中”动画，不是成功断言 |
+| PermissionRequest | waiting | 一二喝茶、布布喝奶茶并提示授权 |
+| Stop | stopped | 一二摸鱼、布布玩手机，不是成功断言 |
 | Interrupt | idle | 立即恢复待机 |
 | PostModelRequest，status=failed | error | “AI 执行遇到异常”；重试可恢复 |
 
@@ -169,12 +185,14 @@ CI 在 macOS、Windows 上运行原生测试，并在 Linux 运行浏览器测�
 
 ### macOS 双击启动
 
-应用也可从当前用户的 `~/Library/Application Support/YIERBUBU Codex/connection.json` 读取 `token` 和 `port`，因此安装到 `/Applications/YIERBUBU.app` 后无需命令启动器。该文件须归当前用户所有、权限为 `0600`，密钥不随应用打包。既有 Hooks 应读取同一份配置。显式设置 `YIERBUBU_AI_TOKEN` 时优先使用环境变量配置；无有效配置时联动不启动。此支持不会自动安装或信任 Hooks，也不会自动开启联动开关。
+应用也可从当前用户的 `~/Library/Application Support/YIERBUBU Codex/connection.json` 读取 `token` 和 `port`，因此安装到 `/Applications/YIERBUBU.app` 后无需命令启动器。该文件须归当前用户所有、权限为 `0600`，密钥不随应用打包。既有 Hooks 应读取同一份配置。显式设置 `YIERBUBU_AI_TOKEN` 时优先使用环境变量配置；无有效配置时联动不启动。点击“一键配置联动”会安装 Hooks 并开启开关，但脚本信任仍由用户在 Codex 中确认。
 
 ### 状态动作与真实按键
 
-思考：随机字母键模拟打字与按键投影（仅渲染，不发送键盘事件、不输入文字）；执行工具：双爪敲键盘；等待授权：原有喝茶动画；停止响应或协议层成功：原有「摸鱼中」动画与原画文字；异常：摇头、惊讶表情。状态文字直接使用原动画的粗体、深棕色与白色外描边，不使用气泡。结束后隐藏额外状态文字，继续摸鱼，直到真实输入或新任务唤醒。Codex 状态不会触发持续出汗，减少动态效果时保留各状态的静态姿势。Stop 仍只代表停止响应，不会假装任务成功。
+思考：随机字母键模拟打字与按键投影（仅渲染，不发送键盘事件、不输入文字）；执行工具：双爪敲键盘；等待授权：一二喝茶、布布喝奶茶；停止响应或协议层成功：一二使用原有「摸鱼中」动画与原画文字，布布玩手机；异常：摇头、惊讶表情。状态文字直接使用原动画的粗体、深棕色与白色外描边，不使用气泡。结束后隐藏额外状态文字，继续各自的休息动作，直到真实输入或新任务唤醒。Codex 工作状态不会触发持续出汗；玩手机保留原动画表情，减少动态效果时保留各状态的静态姿势。Stop 仍只代表停止响应，不会假装任务成功。
 
 真实键盘的按键投影与 AI 动作独立：在思考、执行和等待授权时仍可投影，不会改变授权状态或触发系统按键。
 
 真实键盘输入具有最高动作和投影优先级：按下期间及松开后的 900ms 内暂停 AI 模拟，清除模拟投影并映射实际按键；之后恢复当前 Codex 状态。
+
+鼠标和触摸板的移动、点击或滚动也会暂停 AI 姿势并恢复鼠标跟随；输入停止约 900ms 后恢复当前 AI 状态。
