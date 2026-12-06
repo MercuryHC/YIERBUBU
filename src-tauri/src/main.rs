@@ -26,6 +26,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             desktop::get_pet_settings,
             ai::get_ai_status,
+            ai::setup::get_ai_setup_status,
+            ai::setup::configure_ai_hooks,
             desktop::set_pet_preference,
             desktop::open_pet_settings,
             desktop::open_pet_menu,
